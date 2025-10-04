@@ -6,18 +6,20 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Clock, Home } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    Dimensions,
-    Image,
-    Modal,
-    Platform,
-    ScrollView,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Dimensions,
+  Image,
+  Modal,
+  Platform,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
+import { SafeAreaView } from "react-native-safe-area-context";
+
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -362,6 +364,7 @@ export default function ServicePage() {
   minDate.setDate(minDate.getDate() + 1);
 
   return (
+      <SafeAreaView>    
     <View className="flex-1 bg-gray-50">
       <View className="flex-row flex-1">
         {/* Sidebar */}
@@ -455,7 +458,7 @@ export default function ServicePage() {
                 </Text>
               </View>
             ) : (
-              <View className="p-3 space-y-4">
+              <View className="p-3 flex gap-6 ">
                 {/* Service Header */}
                 <View className="bg-white rounded-2xl border border-gray-200 p-4">
                   <Text className="text-xl font-semibold text-gray-900 mb-2">{serviceData.name || serviceName}</Text>
@@ -464,7 +467,7 @@ export default function ServicePage() {
                       GST: <Text className="font-medium text-gray-700">{serviceData.gstPercentage || 5}%</Text>
                     </Text>
                     <View className="bg-gradient-to-r from-blue-500 to-blue-700 px-4 py-2 rounded-lg">
-                      <Text className="text-white font-semibold">
+                      <Text className="text-gray-500 font-semibold">
                         ₹{pricingModel === 'people_based' ? pricePerPerson : pricingModel === 'area_based' ? pricePerSqFt : visitCharge}
                       </Text>
                     </View>
@@ -631,5 +634,6 @@ export default function ServicePage() {
         </View>
       </View>
     </View>
+    </SafeAreaView>
   );
 }
