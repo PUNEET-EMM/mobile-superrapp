@@ -1,4 +1,4 @@
-import getToken from "@/utils/getToken";
+import { getToken } from "@/utils/getToken";
 import { jwtDecode } from "jwt-decode";
 import axiosInstance from "../axiosInstance";
 
@@ -7,6 +7,7 @@ import axiosInstance from "../axiosInstance";
 export const fetchCorporateProfile = async () => {
   const token = await getToken();
   let email = "";
+
 
   if (token) {
     try {
@@ -17,7 +18,7 @@ export const fetchCorporateProfile = async () => {
     }
   }
 
-  const { data } = await axiosInstance.get("corporate/profile");
+  const { data } = await axiosInstance.get("/corporate/profile");
 
   // Build approvalHierarchy
   let approvalHierarchy = [];

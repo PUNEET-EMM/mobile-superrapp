@@ -115,8 +115,15 @@ useEffect(() => {
   checkToken();
 }, [router]);
 
-  const userLevel = decodeUserLevel();
+ const [userLevel, setUserLevel] = useState(null);
 
+  useEffect(() => {
+    const fetchLevel = async () => {
+      const level = await decodeUserLevel();
+      setUserLevel(level);
+    };
+    fetchLevel();
+  }, []);
   // Transform cart data
   const cartItems = useMemo(() => {
     if (!cart?.items?.length) return [];
@@ -246,7 +253,8 @@ useEffect(() => {
 
   const handleCheckout = async () => {
     const token =  await getToken();
-    const level = decodeUserLevel();
+    const level =  await decodeUserLevel();
+    console.log('User Level:', level);
 
     if (!token || !['level1', 'level2'].includes(level)) {
       setError('Authentication required');
@@ -304,7 +312,9 @@ useEffect(() => {
     const endpoint = level === 'level2' ? "approval" : "order";
 
     try {
+        console.log('Checkout payload:', payload);
       const res = await axiosInstance.post(endpoint, payload);
+      console.log('Checkout response:', res);
       if (res?.status >= 200 && res?.status < 300) {
         clearCart();
         refetchServiceCart();

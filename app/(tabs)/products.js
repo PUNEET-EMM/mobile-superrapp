@@ -5,14 +5,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Home } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
-    ActivityIndicator,
-    Dimensions,
-    FlatList,
-    Image,
-    ScrollView,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Dimensions,
+  FlatList,
+  Image,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -32,6 +32,7 @@ const Products = () => {
 
   const [products, setProducts] = useState([]);
   const [isProductsLoading, setIsProductsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [selectedSubcategory, setSelectedSubcategory] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [sortBy, setSortBy] = useState('');
@@ -49,32 +50,57 @@ const Products = () => {
     { value: 'Z-A', label: 'Name: Z to A' },
   ];
 
-  const loadProducts = async (page = 1, categoryId = null, subCategoryId = null, sort = '') => {
-    setIsProductsLoading(true);
+  const loadProducts = async (page = 1, categoryId = null, subCategoryId = null, sort = '', append = false) => {
+    if (append) {
+      setIsLoadingMore(true);
+    } else {
+      setIsProductsLoading(true);
+    }
+    
     try {
       const result = await fetchProducts(page, categoryId, subCategoryId, sort);
-      setProducts(result.products);
+      
+      if (append) {
+        setProducts(prev => [...prev, ...result.products]);
+      } else {
+        setProducts(result.products);
+      }
+      
       setTotalPages(result.totalPages);
       setTotalProducts(result.totalProducts);
       setCurrentPage(page);
     } catch (error) {
-      setProducts([]);
-      setTotalPages(1);
-      setTotalProducts(0);
+      if (!append) {
+        setProducts([]);
+        setTotalPages(1);
+        setTotalProducts(0);
+      }
     } finally {
       setIsProductsLoading(false);
+      setIsLoadingMore(false);
     }
   };
 
+  const loadMoreProducts = () => {
+    if (isLoadingMore || isProductsLoading || currentPage >= totalPages) return;
+    
+    const nextPage = currentPage + 1;
+    loadProducts(
+      nextPage,
+      selectedCategory?.uniqueId || null,
+      selectedSubcategory?.uniqueId || null,
+      sortBy,
+      true // append mode
+    );
+  };
+
   useEffect(() => {
-    if (categoriesLoading || didInit.current) return;
+    if (categoriesLoading) return;
 
     const categoryParam = params.category;
     const subcategoryParam = params.subcategory;
-    const pageParam = parseInt(params.page || '1', 10);
     const sortParam = params.sortBy || '';
 
-    setCurrentPage(pageParam);
     setSortBy(sortParam);
 
     const urlCategory = categoriesWithSubcategories.find(
@@ -96,24 +122,25 @@ const Products = () => {
       }
 
       setSelectedSubcategory(subcategoryToSelect);
+      didInit.current = true;
     }
-
-    didInit.current = true;
-  }, [categoriesLoading, categoriesWithSubcategories, params]);
+  }, [categoriesLoading, categoriesWithSubcategories, params.category, params.subcategory, params.sortBy]);
 
   useEffect(() => {
     if (!didInit.current) return;
 
-    const pageParam = parseInt(params.page || '1', 10);
     const sortParam = params.sortBy || sortBy;
 
+    // Reset to page 1 when category/subcategory/sort changes
+    setCurrentPage(1);
     loadProducts(
-      pageParam,
+      1,
       selectedCategory?.uniqueId || null,
       selectedSubcategory?.uniqueId || null,
-      sortParam
+      sortParam,
+      false
     );
-  }, [selectedCategory, selectedSubcategory, params.page, params.sortBy]);
+  }, [selectedCategory, selectedSubcategory, params.sortBy]);
 
   const handleSubcategoryClick = (subcategory) => {
     setSelectedSubcategory(subcategory);
@@ -121,24 +148,10 @@ const Products = () => {
     const queryParams = new URLSearchParams();
     queryParams.set('category', selectedCategory.uniqueId);
     queryParams.set('subcategory', subcategory.uniqueId);
-    queryParams.set('page', '1');
     
     if (sortBy) {
       queryParams.set('sortBy', sortBy);
     }
-
-    router.push(`/products?${queryParams.toString()}`);
-    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
-  };
-
-  const handlePageChange = (newPage) => {
-    if (newPage < 1 || newPage > totalPages || newPage === currentPage) return;
-
-    const queryParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => {
-      if (key !== 'page') queryParams.set(key, value);
-    });
-    queryParams.set('page', newPage.toString());
 
     router.push(`/products?${queryParams.toString()}`);
     scrollViewRef.current?.scrollTo({ y: 0, animated: true });
@@ -149,10 +162,11 @@ const Products = () => {
     setShowSortMenu(false);
 
     const queryParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, val]) => {
-      if (key !== 'page' && key !== 'sortBy') queryParams.set(key, val);
-    });
-    queryParams.set('page', '1');
+    queryParams.set('category', params.category);
+    
+    if (params.subcategory) {
+      queryParams.set('subcategory', params.subcategory);
+    }
     
     if (value) {
       queryParams.set('sortBy', value);
@@ -175,6 +189,15 @@ const Products = () => {
       <ProductCard product={item} />
     </View>
   );
+
+  const handleScroll = ({ nativeEvent }) => {
+    const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
+    const paddingToBottom = 20;
+    
+    if (layoutMeasurement.height + contentOffset.y >= contentSize.height - paddingToBottom) {
+      loadMoreProducts();
+    }
+  };
 
   if (categoriesLoading) {
     return (
@@ -325,6 +348,8 @@ const Products = () => {
             ref={scrollViewRef}
             className="flex-1"
             showsVerticalScrollIndicator={false}
+            onScroll={handleScroll}
+            scrollEventThrottle={400}
           >
             {sortBy && (
               <View className="m-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
@@ -359,91 +384,34 @@ const Products = () => {
                     </Text>
                   </View>
                 ) : (
-                  <FlatList
-                    data={products}
-                    renderItem={renderProductItem}
-                    keyExtractor={(item, index) => item._id || item.id || index.toString()}
-                    numColumns={2}
-                    scrollEnabled={false}
-                    contentContainerStyle={{ paddingBottom: 20 }}
-                  />
+                  <>
+                    <FlatList
+                      data={products}
+                      renderItem={renderProductItem}
+                      keyExtractor={(item, index) => item._id || item.id || index.toString()}
+                      numColumns={2}
+                      scrollEnabled={false}
+                      contentContainerStyle={{ paddingBottom: 10 }}
+                    />
+                    
+                    {/* Loading More Indicator */}
+                    {isLoadingMore && (
+                      <View className="py-4 items-center">
+                        <ActivityIndicator size="small" color="#2563eb" />
+                        <Text className="text-gray-500 text-xs mt-2">Loading more...</Text>
+                      </View>
+                    )}
+                    
+                    {/* End of Results */}
+                    {!isLoadingMore && currentPage >= totalPages && products.length > 0 && (
+                      <View className="py-4 items-center">
+                        <Text className="text-gray-500 text-xs">
+                          You've reached the end • {totalProducts} items
+                        </Text>
+                      </View>
+                    )}
+                  </>
                 )}
-              </View>
-            )}
-
-            {/* Pagination */}
-            {!isProductsLoading && products.length > 0 && totalPages > 1 && (
-              <View className="p-3 bg-white border-t border-gray-200 mb-4">
-                <View className="flex-row justify-between items-center mb-3">
-                  <Text className="text-xs text-gray-600">
-                    Page {currentPage} of {totalPages}
-                  </Text>
-                  <Text className="text-xs text-gray-600">
-                    {totalProducts} items
-                  </Text>
-                </View>
-                <View className="flex-row justify-center items-center gap-2">
-                  <TouchableOpacity
-                    onPress={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    className={`px-3 py-2 rounded-lg ${
-                      currentPage === 1 ? 'bg-gray-100' : 'bg-blue-600'
-                    }`}
-                  >
-                    <Text className={`text-sm font-semibold ${
-                      currentPage === 1 ? 'text-gray-400' : 'text-white'
-                    }`}>
-                      ←
-                    </Text>
-                  </TouchableOpacity>
-
-                  <View className="flex-row gap-1">
-                    {[...Array(Math.min(5, totalPages))].map((_, idx) => {
-                      let pageNum;
-                      if (totalPages <= 5) {
-                        pageNum = idx + 1;
-                      } else if (currentPage <= 3) {
-                        pageNum = idx + 1;
-                      } else if (currentPage >= totalPages - 2) {
-                        pageNum = totalPages - 4 + idx;
-                      } else {
-                        pageNum = currentPage - 2 + idx;
-                      }
-
-                      return (
-                        <TouchableOpacity
-                          key={pageNum}
-                          onPress={() => handlePageChange(pageNum)}
-                          className={`w-8 h-8 rounded-lg items-center justify-center ${
-                            currentPage === pageNum ? 'bg-blue-600' : 'bg-gray-100'
-                          }`}
-                        >
-                          <Text
-                            className={`text-xs font-semibold ${
-                              currentPage === pageNum ? 'text-white' : 'text-gray-700'
-                            }`}
-                          >
-                            {pageNum}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-
-                  <TouchableOpacity
-                    onPress={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    className={`px-3 py-2 rounded-lg ${
-                      currentPage === totalPages ? 'bg-gray-100' : 'bg-blue-600'
-                    }`}
-                  >
-                    <Text className={`text-sm font-semibold ${
-                      currentPage === totalPages ? 'text-gray-400' : 'text-white'
-                    }`}>
-                      →
-                    </Text>
-                  </TouchableOpacity>
-                </View>
               </View>
             )}
           </ScrollView>

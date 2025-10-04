@@ -1,15 +1,18 @@
 import { jwtDecode } from 'jwt-decode';
 
-
-
-    export { getToken } from './getToken';
+import { getToken } from "./getToken";
+export { getToken };
 
 
 export const decodeUserLevel = async () => {
+    const t = await getToken();
   try {
+    console.log("Decoding user level...");
     const token =  await getToken();
+    console.log("Token in decodeUserLevel:", token);
     if (!token) return null;
     const decoded = jwtDecode(token);
+    console.log("Decoded Token:", decoded);
     return decoded?.level || null;
   } catch {
     return null;
