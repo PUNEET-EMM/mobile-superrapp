@@ -1,9 +1,11 @@
 // app/orders/[id].tsx
 import axiosInstance from '@/services/axiosInstance';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, CheckCircle, Clock, Mail, MapPin, Package, Phone, ShoppingBag, Truck, User } from 'lucide-react-native';
+import { ArrowLeft, CheckCircle, Clock, MapPin, Package, ShoppingBag, Truck, User } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from "react-native-safe-area-context";
+
 
 const statusConfig = {
   'Order Placed': { color: 'bg-blue-100', textColor: 'text-blue-800', Icon: Clock },
@@ -21,7 +23,7 @@ export default function OrderDetails() {
     // Try to use passed order data first
     if (orderParam) {
       try {
-        const parsedOrder = JSON.parse(orderParam );
+        const parsedOrder = JSON.parse(orderParam);
         setOrder(parsedOrder);
         setLoading(false);
       } catch (err) {
@@ -78,26 +80,34 @@ export default function OrderDetails() {
   const StatusIcon = status.Icon;
 
   return (
-    <View className="flex-1 bg-gray-50">
+    <SafeAreaView className="flex-1 ">
+    <View className="flex-1  ">
       {/* Header */}
-      <View className="bg-white border-b border-gray-200 px-4 pt-12 pb-4">
-        <View className="flex-row items-center space-x-3">
-          <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2">
-            <ArrowLeft size={24} color="#374151" />
-          </TouchableOpacity>
-          <View className="flex-1">
-            <Text className="text-xl font-bold text-gray-800">Order #{order.orderId}</Text>
-            <View className="flex-row items-center mt-1">
-              <View className={`flex-row items-center px-2.5 py-1 rounded-full ${status.color}`}>
-                <StatusIcon size={12} color="#1f2937" />
-                <Text className={`text-xs font-medium ml-1 ${status.textColor}`}>
-                  {order.currentStatus}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-      </View>
+<View className="bg-white border-b border-gray-200 p-4">
+  {/* Header row with order + status */}
+  <View className="flex-row items-center">
+    <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2">
+      <ArrowLeft size={24} color="#374151" />
+    </TouchableOpacity>
+
+    {/* Order text */}
+    <Text className="text-xl font-bold text-gray-800 ml-2">
+      Order #{order.orderId}
+    </Text>
+
+    {/* Status pill */}
+    <View
+      className={`flex-row items-center ml-3 px-3 py-1.5 rounded-full ${status.color}`}
+    >
+      <StatusIcon size={14} color="#1f2937" />
+      <Text className={`text-xs font-medium ml-2 ${status.textColor}`}>
+        {order.currentStatus}
+      </Text>
+    </View>
+  </View>
+</View>
+
+
 
       <ScrollView className="flex-1" contentContainerClassName="p-4">
         {/* Customer Info */}
@@ -106,25 +116,21 @@ export default function OrderDetails() {
             <User size={20} color="#2563eb" />
             <Text className="text-base font-semibold text-gray-800 ml-2">Customer Info</Text>
           </View>
-          <View className="space-y-3">
+          <View className="flex flex-col gap-2">
             <InfoRow label="Company" value={order.companyName} />
             <InfoRow label="GST Number" value={order.companyGst} mono />
-            <InfoRow label="Ordered By" value={order.orderByName} />
-            <View className="flex-row items-start">
-              <Mail size={16} color="#6b7280" />
-              <View className="ml-2 flex-1">
-                <Text className="text-xs text-gray-600">Email</Text>
-                <Text className="text-sm text-gray-900 mt-0.5">{order.orderByEmail}</Text>
-              </View>
-            </View>
-            <View className="flex-row items-start">
-              <Phone size={16} color="#6b7280" />
-              <View className="ml-2 flex-1">
-                <Text className="text-xs text-gray-600">Contact</Text>
-                <Text className="text-sm text-gray-900 mt-0.5">{order.orderByContact}</Text>
-              </View>
-            </View>
+
           </View>
+        </View>
+
+        <View className="bg-white rounded-2xl p-4 mb-3 shadow-sm">
+          <View className="flex-row items-center justify-between mb-2">
+            <InfoRow label="Ordered By" value={order.orderByName} />
+            <InfoRow label="Email" value={order.orderByEmail} />
+          </View>
+
+          <InfoRow label="Contact" value={order.orderByContact} />
+
         </View>
 
         {/* Order Summary */}
@@ -144,7 +150,7 @@ export default function OrderDetails() {
                 </Text>
               </View>
             </View>
-            <View className="pt-2 space-y-1">
+            <View className="pt-2 flex gap-2">
               <Text className="text-xs text-gray-600">
                 <Text className="font-medium">Ordered: </Text>
                 {formatDate(order.createdAt)}
@@ -224,6 +230,7 @@ export default function OrderDetails() {
         </View>
       </ScrollView>
     </View>
+    </SafeAreaView>
   );
 }
 

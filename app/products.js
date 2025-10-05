@@ -220,9 +220,9 @@ const Products = () => {
   }
 
   return (
-    <SafeAreaView>
+    <SafeAreaView className="flex-1 bg-gray-50">
 
-      <View className="flex-1 bg-gray-50">
+      <View className="flex-1 ">
         <View className="flex-row flex-1">
           {/* Sidebar */}
           {selectedCategory && (

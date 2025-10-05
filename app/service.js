@@ -364,7 +364,7 @@ export default function ServicePage() {
   minDate.setDate(minDate.getDate() + 1);
 
   return (
-      <SafeAreaView>    
+      <SafeAreaView className="flex-1 bg-gray-50">    
     <View className="flex-1 bg-gray-50">
       <View className="flex-row flex-1">
         {/* Sidebar */}
